@@ -16,7 +16,7 @@ main p a{text-decoration:underline;text-underline-offset:2px}
 .chap.here>summary{font-weight:600;color:var(--link)}
 .side ul ul{margin:2px 0 10px 10px;border-left:1px solid var(--line);padding-left:6px}
 .side ul ul a{padding:4px 8px;color:var(--muted)}
-.side summary{cursor:pointer}
+.side summary{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .menu>summary{font-weight:600;padding:4px 8px}
 main{max-width:900px;width:100%;margin:0 auto;padding:24px 32px 80px;overflow-wrap:break-word}
 h1,h2,h3{line-height:1.25;font-weight:600;scroll-margin-top:16px}

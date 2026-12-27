@@ -39,7 +39,7 @@ main p a{text-decoration:underline;text-underline-offset:2px}
 .chap.here>summary{font-weight:600;color:var(--link)}
 .side ul ul{margin:2px 0 10px 10px;border-left:1px solid var(--line);padding-left:6px}
 .side ul ul a{padding:4px 8px;color:var(--muted)}
-.side summary{cursor:pointer}
+.side summary{cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
 .menu>summary{font-weight:600;padding:4px 8px}
 main{max-width:900px;width:100%;margin:0 auto;padding:24px 32px 80px;overflow-wrap:break-word}
 h1,h2,h3{line-height:1.25;font-weight:600;scroll-margin-top:16px}
@@ -74,6 +74,18 @@ document.addEventListener('click',e=>{
   if(phone.matches&&(e.target.closest('.side a')||!e.target.closest('.side')))menu.open=false;
 });
 document.addEventListener('keydown',e=>{if(phone.matches&&e.key==='Escape')menu.open=false});
+// One tap on a chapter expands it; two quick taps open it.
+// Timed by hand because phones don't reliably send a double-click event.
+let lastTap={};
+document.querySelectorAll('.chap>summary').forEach(title=>title.addEventListener('click',e=>{
+  if(!e.detail)return; // keyboard use only expands
+  if(lastTap.title===title&&e.timeStamp-lastTap.time<400){
+    e.preventDefault();
+    lastTap={};
+    title.parentElement.open=true;
+    title.parentElement.querySelector('a').click();
+  }else lastTap={title,time:e.timeStamp};
+}));
 // Remember ticked checklist items in this browser only.
 document.querySelectorAll('li.task input').forEach((box,i)=>{
   const key=location.pathname+'#task'+i;
