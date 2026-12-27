@@ -1,5 +1,5 @@
 // On phones the menu is a bar fixed to the top: closed at first, and closed again after use.
-const menu=document.querySelector('.side details');
+const menu=document.querySelector('.menu');
 const phone=matchMedia('(max-width:860px)');
 const setMenu=()=>{menu.open=!phone.matches};
 setMenu();

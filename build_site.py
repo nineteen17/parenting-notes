@@ -33,10 +33,14 @@ main p a{text-decoration:underline;text-underline-offset:2px}
 .side ul{list-style:none;margin:0;padding:0}
 .side a{display:block;padding:6px 8px;border-radius:4px;color:var(--fg)}
 .side a:hover{background:var(--line);text-decoration:none}
-.side a[aria-current]{font-weight:600;color:var(--link)}
+.side a[aria-current]{color:var(--link)}
+.chap>summary{font-weight:400;padding:6px 8px 6px 22px;text-indent:-14px;border-radius:4px}
+.chap>summary:hover{background:var(--line)}
+.chap.here>summary{font-weight:600;color:var(--link)}
 .side ul ul{margin:2px 0 10px 10px;border-left:1px solid var(--line);padding-left:6px}
 .side ul ul a{padding:4px 8px;color:var(--muted)}
-.side summary{cursor:pointer;font-weight:600;padding:4px 8px}
+.side summary{cursor:pointer}
+.menu>summary{font-weight:600;padding:4px 8px}
 main{max-width:900px;width:100%;margin:0 auto;padding:24px 32px 80px;overflow-wrap:break-word}
 h1,h2,h3{line-height:1.25;font-weight:600;scroll-margin-top:16px}
 h1{font-size:2em;margin:.4em 0 .6em;padding-bottom:.3em;border-bottom:1px solid var(--line)}
@@ -55,13 +59,13 @@ th{border-bottom-width:2px}
 li.task{list-style:none;margin-left:-1.4em}
 li.task label{display:flex;gap:.6em;align-items:flex-start}
 li.task input{margin:.4em 0 0;flex:none}
-@media (max-width:860px){.layout{display:block}.side{z-index:10;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--line);padding:0;font-size:16px}.side summary{padding:13px 16px}.side details>ul{position:absolute;top:100%;left:0;right:0;max-height:calc(100vh - 52px);max-height:calc(100dvh - 52px);overflow-y:auto;overscroll-behavior:contain;background:var(--side);border-bottom:1px solid var(--line);padding:8px 12px 24px;box-shadow:0 12px 24px rgba(0,0,0,.25)}.side a{padding:10px 8px}.side ul ul a{padding:9px 8px}h1,h2,h3{scroll-margin-top:68px}main{padding:16px 16px 60px}h1{font-size:1.6em}h2{font-size:1.35em}th,td{padding:6px 8px}}
+@media (max-width:860px){.layout{display:block}.side{z-index:10;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--line);padding:0;font-size:16px}.menu>summary{padding:13px 16px}.chap>summary{padding:10px 8px 10px 22px}.menu>ul{position:absolute;top:100%;left:0;right:0;max-height:calc(100vh - 52px);max-height:calc(100dvh - 52px);overflow-y:auto;overscroll-behavior:contain;background:var(--side);border-bottom:1px solid var(--line);padding:8px 12px 24px;box-shadow:0 12px 24px rgba(0,0,0,.25)}.side a{padding:10px 8px}.side ul ul a{padding:9px 8px}h1,h2,h3{scroll-margin-top:68px}main{padding:16px 16px 60px}h1{font-size:1.6em}h2{font-size:1.35em}th,td{padding:6px 8px}}
 @media print{.side{display:none}.layout{display:block}}
 """
 
 JS = """
 // On phones the menu is a bar fixed to the top: closed at first, and closed again after use.
-const menu=document.querySelector('.side details');
+const menu=document.querySelector('.menu');
 const phone=matchMedia('(max-width:860px)');
 const setMenu=()=>{menu.open=!phone.matches};
 setMenu();
@@ -93,6 +97,7 @@ def build():
     texts = {n.name: n.read_text(encoding="utf-8") for n in NOTES}
     titles = {k: "Overview" if k.startswith("00") else re.search(r"^# (.+)$", t, re.M)[1] for k, t in texts.items()}
 
+    bodies, outline = {}, {}
     for name, text in texts.items():
         body = md.render(re.sub(r"\]\(<([^>#]+\.md)(#[^>]*)?>\)", rewrite_link, text))
         body = body.replace("<table>", '<div class="tbl"><table>').replace("</table>", "</table></div>")
@@ -114,12 +119,24 @@ def build():
 
         body = re.sub(r'(?:<p><a id="(s\d+)"></a></p>\s*)?<h2>(.*?)</h2>', heading, body)
 
+        bodies[name], outline[name] = body, sections
+
+    for name, body in bodies.items():
+        # Each chapter expands in the menu; only the links inside it move the page.
         items = []
         for other, title in titles.items():
             here = other == name
-            sub = "<ul>" + "".join(f'<li><a href="#{a}">{l}</a></li>' for a, l in sections) + "</ul>" if here else ""
+            page = PAGES[other]
+            top = "Start of overview" if other.startswith("00") else "Start of chapter"
             current = ' aria-current="page"' if here else ""
-            items.append(f'<li><a href="{PAGES[other]}"{current}>{html.escape(title, quote=False)}</a>{sub}</li>')
+            links = f'<li><a href="{page}#top"{current}>{top}</a></li>'
+            links += "".join(f'<li><a href="{page}#{a}">{l}</a></li>' for a, l in outline[other])
+            state = "chap here" if here else "chap"
+            opened = " open" if here else ""
+            items.append(
+                f'<li><details class="{state}"{opened}><summary>{html.escape(title, quote=False)}</summary>'
+                f"<ul>{links}</ul></details></li>"
+            )
 
         page_title = SITE if name.startswith("00") else f"{titles[name]} | {SITE}"
         write(PAGES[name], f"""<!DOCTYPE html>
@@ -131,9 +148,9 @@ def build():
 <title>{html.escape(page_title, quote=False)}</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body id="top">
 <div class="layout">
-<nav class="side" aria-label="Chapters"><details open><summary>Menu</summary><ul>{"".join(items)}</ul></details></nav>
+<nav class="side" aria-label="Chapters"><details class="menu" open><summary>Menu</summary><ul>{"".join(items)}</ul></details></nav>
 <main>
 {body}</main>
 </div>
