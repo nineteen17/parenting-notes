@@ -1,5 +1,13 @@
-// Start with the chapter list closed on phones.
-if(matchMedia('(max-width:860px)').matches)document.querySelector('.side details').open=false;
+// On phones the menu is a bar fixed to the top: closed at first, and closed again after use.
+const menu=document.querySelector('.side details');
+const phone=matchMedia('(max-width:860px)');
+const setMenu=()=>{menu.open=!phone.matches};
+setMenu();
+phone.addEventListener('change',setMenu);
+document.addEventListener('click',e=>{
+  if(phone.matches&&(e.target.closest('.side a')||!e.target.closest('.side')))menu.open=false;
+});
+document.addEventListener('keydown',e=>{if(phone.matches&&e.key==='Escape')menu.open=false});
 // Remember ticked checklist items in this browser only.
 document.querySelectorAll('li.task input').forEach((box,i)=>{
   const key=location.pathname+'#task'+i;

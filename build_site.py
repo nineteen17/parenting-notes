@@ -55,13 +55,21 @@ th{border-bottom-width:2px}
 li.task{list-style:none;margin-left:-1.4em}
 li.task label{display:flex;gap:.6em;align-items:flex-start}
 li.task input{margin:.4em 0 0;flex:none}
-@media (max-width:860px){.layout{display:block}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:10px 12px}main{padding:16px 16px 60px}h1{font-size:1.6em}h2{font-size:1.35em}th,td{padding:6px 8px}}
+@media (max-width:860px){.layout{display:block}.side{z-index:10;height:auto;overflow:visible;border-right:0;border-bottom:1px solid var(--line);padding:0;font-size:16px}.side summary{padding:13px 16px}.side details>ul{position:absolute;top:100%;left:0;right:0;max-height:calc(100vh - 52px);max-height:calc(100dvh - 52px);overflow-y:auto;overscroll-behavior:contain;background:var(--side);border-bottom:1px solid var(--line);padding:8px 12px 24px;box-shadow:0 12px 24px rgba(0,0,0,.25)}.side a{padding:10px 8px}.side ul ul a{padding:9px 8px}h1,h2,h3{scroll-margin-top:68px}main{padding:16px 16px 60px}h1{font-size:1.6em}h2{font-size:1.35em}th,td{padding:6px 8px}}
 @media print{.side{display:none}.layout{display:block}}
 """
 
 JS = """
-// Start with the chapter list closed on phones.
-if(matchMedia('(max-width:860px)').matches)document.querySelector('.side details').open=false;
+// On phones the menu is a bar fixed to the top: closed at first, and closed again after use.
+const menu=document.querySelector('.side details');
+const phone=matchMedia('(max-width:860px)');
+const setMenu=()=>{menu.open=!phone.matches};
+setMenu();
+phone.addEventListener('change',setMenu);
+document.addEventListener('click',e=>{
+  if(phone.matches&&(e.target.closest('.side a')||!e.target.closest('.side')))menu.open=false;
+});
+document.addEventListener('keydown',e=>{if(phone.matches&&e.key==='Escape')menu.open=false});
 // Remember ticked checklist items in this browser only.
 document.querySelectorAll('li.task input').forEach((box,i)=>{
   const key=location.pathname+'#task'+i;
@@ -125,7 +133,7 @@ def build():
 </head>
 <body>
 <div class="layout">
-<nav class="side" aria-label="Chapters"><details open><summary>Chapters</summary><ul>{"".join(items)}</ul></details></nav>
+<nav class="side" aria-label="Chapters"><details open><summary>Menu</summary><ul>{"".join(items)}</ul></details></nav>
 <main>
 {body}</main>
 </div>
